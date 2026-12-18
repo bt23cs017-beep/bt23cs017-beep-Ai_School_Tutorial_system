@@ -1,0 +1,330 @@
+<%- include('../partials/header') %>
+<%- include('../partials/navbar') %>
+
+<!-- Font Awesome -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+<style>
+  .attendance-container {
+    max-width: 800px;
+    margin: 30px auto;
+  }
+  .page-title {
+    font-size: 2rem;
+    margin-bottom: 5px;
+    color: #2c3e50;
+  }
+  .teacher-card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 20px 25px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 25px;
+    flex-wrap: wrap;
+  }
+  .teacher-card .avatar {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: #3498db;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.8rem;
+    flex-shrink: 0;
+  }
+  .teacher-card .info {
+    flex: 1;
+    min-width: 200px;
+  }
+  .teacher-card h3 {
+    margin: 0;
+    color: #2c3e50;
+  }
+  .teacher-card .detail {
+    color: #7f8c8d;
+    margin: 3px 0;
+  }
+  .date-badge {
+    background: #ecf0f1;
+    padding: 8px 15px;
+    border-radius: 20px;
+    font-weight: 600;
+    color: #2c3e50;
+    font-size: 0.9rem;
+  }
+  .action-buttons {
+    display: flex;
+    gap: 20px;
+    justify-content: center;
+    margin: 25px 0;
+    flex-wrap: wrap;
+  }
+  .btn-attendance {
+    padding: 15px 30px;
+    border: none;
+    border-radius: 50px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  }
+  .btn-attendance:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(0,0,0,0.2);
+  }
+  .btn-own {
+    background: #3498db;
+    color: white;
+  }
+  .btn-own:hover {
+    background: #2980b9;
+  }
+  .btn-student {
+    background: #2ecc71;
+    color: white;
+  }
+  .btn-student:hover {
+    background: #27ae60;
+  }
+  .section-card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 25px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+    margin-bottom: 20px;
+    display: none;
+  }
+  .section-card.active {
+    display: block;
+  }
+  .section-card h4 {
+    margin-top: 0;
+    color: #2c3e50;
+    border-bottom: 2px solid #ecf0f1;
+    padding-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .status-msg {
+    padding: 12px 18px;
+    border-radius: 8px;
+    margin: 15px 0;
+    font-weight: 600;
+  }
+  .status-info { background: #eaf2f8; color: #2980b9; }
+  .status-success { background: #e9f7ef; color: #27ae60; }
+  .status-error { background: #fdedec; color: #c0392b; }
+  .latency { font-size: 0.9rem; color: #7f8c8d; margin-top: 5px; }
+  video, img {
+    border-radius: 12px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    margin: 10px 0;
+    max-width: 100%;
+  }
+  .result-card {
+    text-align: center;
+    padding: 20px;
+    background: #f8f9fa;
+    border-radius: 10px;
+    margin-top: 15px;
+  }
+</style>
+
+<div class="attendance-container">
+  <h1 class="page-title">Attendance Panel</h1>
+
+  <!-- Teacher Info Card -->
+  <div class="teacher-card">
+    <div class="avatar">
+      <i class="fas fa-user-circle"></i>
+    </div>
+    <div class="info">
+      <h3><%= teacher.name %></h3>
+      <p class="detail"><i class="fas fa-chalkboard"></i> Class Teacher of: <strong><%= teacher.classTeacherOf || 'Not assigned' %></strong></p>
+      <p class="detail"><i class="fas fa-calendar-day"></i> <span id="currentDate"></span></p>
+    </div>
+    <div class="date-badge">
+      <i class="fas fa-clock"></i> <span id="currentTime"></span>
+    </div>
+  </div>
+
+  <!-- Action Buttons -->
+  <div class="action-buttons">
+    <button id="ownAttendanceBtn" class="btn-attendance btn-own">
+      <i class="fas fa-camera"></i> Mark Own Attendance
+    </button>
+    <button id="studentAttendanceBtn" class="btn-attendance btn-student">
+      <i class="fas fa-users"></i> Mark Student Attendance
+    </button>
+  </div>
+
+  <!-- Teacher Attendance Area -->
+  <div id="ownAttendanceArea" class="section-card">
+    <h4><i class="fas fa-user-check"></i> Teacher Face & Location Verification</h4>
+    <div id="ownStatus" class="status-msg status-info">Ready...</div>
+    <div class="location-info">
+      <strong><i class="fas fa-map-marker-alt"></i> Location:</strong>
+      <span id="locationStatus"></span>
+    </div>
+    <img id="video-feed" style="display:none;" />
+    <div id="ownResult" class="result-card" style="display:none;"></div>
+  </div>
+
+  <!-- Student Attendance Area -->
+  <div id="studentAttendanceArea" class="section-card">
+    <h4><i class="fas fa-user-graduate"></i> Student Attendance Capture</h4>
+    <button id="captureStudentBtn" class="btn-attendance btn-student">
+      <i class="fas fa-camera-retro"></i> Capture & Count Students
+    </button>
+    <div id="studentResult" class="result-card" style="display:none;"></div>
+  </div>
+</div>
+
+<script>
+const ownBtn = document.getElementById('ownAttendanceBtn');
+const studentBtn = document.getElementById('studentAttendanceBtn');
+const captureBtn = document.getElementById('captureStudentBtn');
+const ownArea = document.getElementById('ownAttendanceArea');
+const studentArea = document.getElementById('studentAttendanceArea');
+let statusCheckInterval;
+
+// Update date & time dynamically
+function updateDateTime() {
+  const now = new Date();
+  document.getElementById('currentDate').textContent = now.toLocaleDateString('en-IN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+  document.getElementById('currentTime').textContent = now.toLocaleTimeString('en-IN');
+}
+updateDateTime();
+setInterval(updateDateTime, 1000);
+
+// Location helper
+function getLocation() {
+  return new Promise((resolve, reject) => {
+    navigator.geolocation.getCurrentPosition(resolve, reject, {
+      enableHighAccuracy: true,
+      timeout: 15000
+    });
+  });
+}
+
+// ==========================
+// TEACHER ATTENDANCE
+// ==========================
+ownBtn.addEventListener('click', async () => {
+  ownArea.classList.add('active');
+  studentArea.classList.remove('active');
+  const statusDiv = document.getElementById('ownStatus');
+  statusDiv.className = 'status-msg status-info';
+  statusDiv.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Initializing...';
+
+  try {
+    const startRes = await fetch("http://localhost:5001/start_verification", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+        email: "<%= teacher.email %>",
+        imageUrl: "<%= teacher.imageUrl %>"
+      })
+    });
+    const startData = await startRes.json();
+
+    if (startData.status === "already_marked") {
+      statusDiv.className = 'status-msg status-success';
+      statusDiv.innerHTML = '<i class="fas fa-check-circle"></i> You already marked attendance today.';
+      return;
+    }
+    if (startData.status !== "waiting_for_location") {
+      throw new Error(startData.message);
+    }
+
+    statusDiv.innerHTML = '<i class="fas fa-map-marked-alt"></i> Getting your location...';
+    const position = await getLocation();
+
+    const locRes = await fetch("http://localhost:5001/set_location", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+        latitude: position.coords.latitude,
+        longitude: position.coords.longitude
+      })
+    });
+    const locData = await locRes.json();
+    document.getElementById('locationStatus').innerHTML =
+      `Distance from school: <strong>${locData.distance_from_school} meters</strong>`;
+
+    if (!locData.within_range) {
+      statusDiv.className = 'status-msg status-error';
+      statusDiv.innerHTML = '<i class="fas fa-times-circle"></i> You are too far from school.';
+      return;
+    }
+
+    const videoFeed = document.getElementById('video-feed');
+    videoFeed.src = "http://localhost:5001/video_feed";
+    videoFeed.style.display = 'block';
+    statusDiv.innerHTML = '<i class="fas fa-camera"></i> Look at the camera...';
+
+    statusCheckInterval = setInterval(async () => {
+      const res = await fetch("http://localhost:5001/status");
+      const data = await res.json();
+
+      if (data.attendance_done) {
+        clearInterval(statusCheckInterval);
+        videoFeed.style.display = 'none';
+        document.getElementById('ownResult').innerHTML =
+          '<h3><i class="fas fa-check-circle" style="color:#27ae60;"></i> Attendance Recorded Successfully!</h3>';
+        document.getElementById('ownResult').style.display = 'block';
+        statusDiv.className = 'status-msg status-success';
+        statusDiv.innerHTML = '<i class="fas fa-thumbs-up"></i> Done!';
+      }
+    }, 2000);
+
+  } catch (err) {
+    statusDiv.className = 'status-msg status-error';
+    statusDiv.innerHTML = `<i class="fas fa-exclamation-triangle"></i> ${err.message}`;
+  }
+});
+
+// ==========================
+// STUDENT ATTENDANCE TOGGLE
+// ==========================
+studentBtn.addEventListener('click', () => {
+  studentArea.classList.add('active');
+  ownArea.classList.remove('active');
+  document.getElementById('studentResult').style.display = 'none';
+});
+
+// ==========================
+// MARK STUDENT ATTENDANCE
+// ==========================
+captureBtn.addEventListener('click', async () => {
+  const resultDiv = document.getElementById('studentResult');
+  resultDiv.style.display = 'block';
+  resultDiv.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Capturing classroom image and counting students...';
+
+  try {
+    const res = await fetch("http://localhost:3000/teacher/mark-student-attendance", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+        email: "<%= teacher.email %>"
+      })
+    });
+    const data = await res.json();
+    resultDiv.innerHTML = `<h3><i class="fas fa-check-circle" style="color:#27ae60;"></i> ${data.message}</h3>`;
+  } catch (err) {
+    resultDiv.innerHTML = `<h3><i class="fas fa-times-circle" style="color:#c0392b;"></i> Error: ${err.message}</h3>`;
+  }
+});
+</script>
+
+<%- include('../partials/footer') %>

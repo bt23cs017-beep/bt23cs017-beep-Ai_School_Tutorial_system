@@ -1,0 +1,20 @@
+<%- include('../partials/header') %>
+<%- include('../partials/navbar') %>
+<h1>Create New Lecture</h1>
+<% if (error) { %><div class="alert error"><%= error %></div><% } %>
+<form action="/admin/create-lecture" method="post">
+    <div class="form-group"><label>Title</label><input type="text" name="title" required></div>
+    <div class="form-group"><label>Teacher</label><select name="teacherId" required>
+        <option value="">-- Select --</option>
+        <% teachers.forEach(t => { %><option value="<%= t._id %>"><%= t.name %></option><% }); %>
+    </select></div>
+    <div class="form-group"><label>Subject</label><input type="text" name="subject" required></div>
+    <div class="form-group"><label>Class (1-10)</label><input type="number" name="class" min="1" max="10" required></div>
+    <div class="form-group"><label>Date</label><input type="date" name="date" required></div>
+    <div class="form-group"><label>Start Time</label><input type="time" name="startTime" required></div>
+    <div class="form-group"><label>End Time</label><input type="time" name="endTime" required></div>
+    <div class="form-group"><label>YouTube URL (optional)</label><input type="url" name="youtubeUrl"></div>
+    <div class="form-group"><label>Reference Transcript (optional)</label><textarea name="referenceTranscript" rows="4"></textarea></div>
+    <button type="submit">Create Lecture</button>
+</form>
+<%- include('../partials/footer') %>
